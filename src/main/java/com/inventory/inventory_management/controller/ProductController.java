@@ -1,7 +1,7 @@
 package com.inventory.inventory_management.controller;
 
 import com.inventory.inventory_management.dto.ProductRequest;
-import com.inventory.inventory_management.entity.Product;
+import com.inventory.inventory_management.dto.ProductResponse;
 import com.inventory.inventory_management.service.ProductService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,48 +21,29 @@ public class ProductController {
 
 
     @PostMapping
-    public ResponseEntity<Product> addProduct(@Valid @RequestBody ProductRequest request){
+    public ResponseEntity<ProductResponse> addProduct(@Valid @RequestBody ProductRequest request) {
 
-        Product product = new Product();
+        ProductResponse savedProduct = productService.addProduct(request);
 
-        product.setName(request.getName());
-        product.setSku(request.getSku());
-        product.setPrice(request.getPrice());
-        product.setQuantity(request.getQuantity());
-
-        Product saveProduct = productService.addProduct(product);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(saveProduct);
-
+        return ResponseEntity.status(HttpStatus.CREATED).body(savedProduct);
     }
 
     @GetMapping
-    public ResponseEntity<List<Product>> getAllProducts(){
-        List<Product> products = productService.getAllProducts();
-        return ResponseEntity.ok(products);
+    public ResponseEntity<List<ProductResponse>> getAllProducts() {
+        return ResponseEntity.ok(productService.getAllProducts());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Product> getProductById(@PathVariable Long id){
-        Product product = productService.getProductById(id);
-        return ResponseEntity.ok(product);
+    public ResponseEntity<ProductResponse> getProductById(@PathVariable Long id) {
+        return ResponseEntity.ok(productService.getProductById(id));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Product> updateProduct(
+    public ResponseEntity<ProductResponse> updateProduct(
             @PathVariable Long id,
             @Valid @RequestBody ProductRequest request) {
 
-        Product updatedProduct = new Product();
-
-        updatedProduct.setName(request.getName());
-        updatedProduct.setSku(request.getSku());
-        updatedProduct.setPrice(request.getPrice());
-        updatedProduct.setQuantity(request.getQuantity());
-
-        Product product = productService.updateProduct(id, updatedProduct);
-
-        return ResponseEntity.ok(product);
+        return ResponseEntity.ok(productService.updateProduct(id, request));
     }
 
 

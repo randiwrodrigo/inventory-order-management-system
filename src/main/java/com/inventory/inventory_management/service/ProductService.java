@@ -1,5 +1,7 @@
 package com.inventory.inventory_management.service;
 
+import com.inventory.inventory_management.dto.ProductRequest;
+import com.inventory.inventory_management.dto.ProductResponse;
 import com.inventory.inventory_management.entity.Product;
 import com.inventory.inventory_management.exception.DuplicateSkuException;
 import com.inventory.inventory_management.exception.ProductNotFoundException;
@@ -18,46 +20,52 @@ public class ProductService {
         this.productRepository = productRepository;
     }
 
-    public Product addProduct(Product product) {
+    public ProductResponse addProduct(ProductRequest request) {
 
-        if (productRepository.existsBySku(product.getSku())) {
-            throw new DuplicateSkuException(product.getSku()
-            );
+        if (productRepository.existsBySku(request.sku())) {
+            throw new DuplicateSkuException(request.sku());
         }
 
-        return productRepository.save(product);
+        Product product = new Product();
+        product.setName(request.name());
+        product.setSku(request.sku());
+        product.setPrice(request.price());
+        product.setQuantity(request.quantity());
+
+        return ProductResponse.from(productRepository.save(product));
     }
 
-    public List<Product> getAllProducts(){
-        return productRepository.findAll();
+    public List<ProductResponse> getAllProducts() {
+        return productRepository.findAll()
+                .stream()
+                .map(ProductResponse::from)
+                .toList();
     }
 
-    public Product getProductById(Long id){
-        return productRepository.findById(id)
-                .orElseThrow(()-> new ProductNotFoundException(id)
-                );
+    public ProductResponse getProductById(Long id) {
+        return ProductResponse.from(findProduct(id));
     }
 
-    public Product updateProduct(Long id, Product updatingProduct){
+    public ProductResponse updateProduct(Long id, ProductRequest request) {
 
         // Find the existing product
-        Product existingProduct = getProductById(id);
+        Product existingProduct = findProduct(id);
 
         // Check whether the new SKU belongs to another product
-        if(!existingProduct.getSku().equals(updatingProduct.getSku())
-                && productRepository.existsBySku(updatingProduct.getSku())){
+        if (!existingProduct.getSku().equals(request.sku())
+                && productRepository.existsBySku(request.sku())) {
 
-            throw new DuplicateSkuException(updatingProduct.getSku());
+            throw new DuplicateSkuException(request.sku());
         }
 
-        // Update the existing products fields
-        existingProduct.setName(updatingProduct.getName());
-        existingProduct.setSku(updatingProduct.getSku());
-        existingProduct.setPrice(updatingProduct.getPrice());
-        existingProduct.setQuantity(updatingProduct.getQuantity());
+        // Update the existing product's fields
+        existingProduct.setName(request.name());
+        existingProduct.setSku(request.sku());
+        existingProduct.setPrice(request.price());
+        existingProduct.setQuantity(request.quantity());
 
         // Save the updated product
-        return productRepository.save(existingProduct);
+        return ProductResponse.from(productRepository.save(existingProduct));
     }
 
 
@@ -68,6 +76,11 @@ public class ProductService {
         }
 
         productRepository.deleteById(id);
+    }
+
+    private Product findProduct(Long id) {
+        return productRepository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
     }
 
 }

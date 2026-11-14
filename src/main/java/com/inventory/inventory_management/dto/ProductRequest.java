@@ -1,28 +1,16 @@
-
 package com.inventory.inventory_management.dto;
 
-import jakarta.validation.constraints.*;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import java.math.BigDecimal;
 
-@Getter
-@Setter
-public class ProductRequest {
-
-    @NotBlank(message = "Product name is required")
-    private String name;
-
-    @NotBlank(message = "SKU is required")
-    private String sku;
-
-    @NotNull(message = "Price is required")
-    @DecimalMin(value = "0.0", inclusive = true,
-            message = "Price cannot be negative")
-    private BigDecimal price;
-
-    @NotNull(message = "Quantity is required")
-    @Min(value = 0, message = "Quantity cannot be negative")
-    private Integer quantity;
+public record ProductRequest(
+        @NotBlank String name,
+        @NotBlank String sku,
+        @NotNull @DecimalMin("0.00") BigDecimal price,
+        @NotNull @PositiveOrZero Integer quantity
+) {
 }
