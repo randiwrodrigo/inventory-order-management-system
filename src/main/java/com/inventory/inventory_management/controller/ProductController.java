@@ -19,7 +19,6 @@ public class ProductController {
         this.productService = productService;
     }
 
-
     @PostMapping
     public ResponseEntity<ProductResponse> addProduct(@Valid @RequestBody ProductRequest request) {
 
@@ -46,7 +45,6 @@ public class ProductController {
         return ResponseEntity.ok(productService.updateProduct(id, request));
     }
 
-
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(
             @PathVariable Long id) {
@@ -55,5 +53,4 @@ public class ProductController {
 
         return ResponseEntity.noContent().build();
     }
-
 }

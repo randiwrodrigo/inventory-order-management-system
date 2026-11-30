@@ -1,11 +1,15 @@
 
 package com.inventory.inventory_management.service;
 
+import com.inventory.inventory_management.dto.CategoryRequest;
+import com.inventory.inventory_management.dto.CategoryResponse;
 import com.inventory.inventory_management.entity.Category;
+import com.inventory.inventory_management.exception.CategoryInUseException;
 import com.inventory.inventory_management.repository.CategoryRepository;
 import com.inventory.inventory_management.exception.DuplicateCategoryException;
 import com.inventory.inventory_management.exception.CategoryNotFoundException;
 import org.springframework.stereotype.Service;
+import com.inventory.inventory_management.repository.ProductRepository;
 
 import java.util.List;
 
@@ -13,25 +17,39 @@ import java.util.List;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
 
-    public CategoryService(CategoryRepository categoryRepository) {
+    public CategoryService(CategoryRepository categoryRepository,ProductRepository productRepository) {
         this.categoryRepository = categoryRepository;
+        this.productRepository = productRepository;
     }
 
-    public Category addCategory(Category category) {
+    public CategoryResponse addCategory(CategoryRequest request) {
 
-        if (categoryRepository.existsByName(category.getName())) {
-            throw new DuplicateCategoryException(category.getName());
+        if (categoryRepository.existsByName(request.name())) {
+            throw new DuplicateCategoryException(request.name());
         }
 
-        return categoryRepository.save(category);
+        Category category = new Category();
+        category.setName(request.name());
+        category.setDescription(request.description());
+
+        return CategoryResponse.from(categoryRepository.save(category));
     }
 
-    public List<Category> getAllCategories() {
-        return categoryRepository.findAll();
+    public List<CategoryResponse> getAllCategories() {
+        return categoryRepository.findAll()
+                .stream()
+                .map(CategoryResponse::from)
+                .toList();
     }
 
-    public Category getCategoryById(Long id) {
+    public CategoryResponse getCategoryById(Long id) {
+        return CategoryResponse.from(findCategory(id));
+    }
+
+    // Entity lookup for other services (e.g. assigning a category to a product)
+    public Category findCategory(Long id) {
 
         return categoryRepository.findById(id)
                 .orElseThrow(() -> new CategoryNotFoundException(id));
@@ -39,7 +57,11 @@ public class CategoryService {
 
     public void deleteCategory(Long id) {
 
-        Category category = getCategoryById(id);
+        Category category = findCategory(id);
+
+        if (productRepository.existsByCategory_Id(id)) {
+            throw new CategoryInUseException(id);
+        }
 
         categoryRepository.delete(category);
     }

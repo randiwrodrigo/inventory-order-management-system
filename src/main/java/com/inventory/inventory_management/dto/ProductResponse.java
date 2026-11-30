@@ -9,7 +9,9 @@ public record ProductResponse(
         String name,
         String sku,
         BigDecimal price,
-        Integer quantity
+        Integer quantity,
+        Long categoryId,
+        String categoryName
 ) {
     public static ProductResponse from(Product product) {
         return new ProductResponse(
@@ -17,7 +19,9 @@ public record ProductResponse(
                 product.getName(),
                 product.getSku(),
                 product.getPrice(),
-                product.getQuantity()
+                product.getQuantity(),
+                product.getCategory() != null ? product.getCategory().getId() : null,
+                product.getCategory() != null ? product.getCategory().getName() : null
         );
     }
 }

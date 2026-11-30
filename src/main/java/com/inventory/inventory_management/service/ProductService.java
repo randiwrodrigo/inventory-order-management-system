@@ -7,6 +7,8 @@ import com.inventory.inventory_management.exception.DuplicateSkuException;
 import com.inventory.inventory_management.exception.ProductNotFoundException;
 import com.inventory.inventory_management.repository.ProductRepository;
 import org.springframework.stereotype.Service;
+import com.inventory.inventory_management.service.CategoryService;
+import com.inventory.inventory_management.entity.Category;
 
 import java.util.List;
 
@@ -15,10 +17,16 @@ import java.util.List;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final CategoryService categoryService;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(
+            ProductRepository productRepository,
+            CategoryService categoryService) {
+
         this.productRepository = productRepository;
+        this.categoryService = categoryService;
     }
+
 
     public ProductResponse addProduct(ProductRequest request) {
 
@@ -32,8 +40,12 @@ public class ProductService {
         product.setPrice(request.price());
         product.setQuantity(request.quantity());
 
+        // Assign category
+        product.setCategory(findCategory(request.categoryId()));
+
         return ProductResponse.from(productRepository.save(product));
     }
+
 
     public List<ProductResponse> getAllProducts() {
         return productRepository.findAll()
@@ -63,6 +75,7 @@ public class ProductService {
         existingProduct.setSku(request.sku());
         existingProduct.setPrice(request.price());
         existingProduct.setQuantity(request.quantity());
+        existingProduct.setCategory(findCategory(request.categoryId()));
 
         // Save the updated product
         return ProductResponse.from(productRepository.save(existingProduct));
@@ -76,6 +89,10 @@ public class ProductService {
         }
 
         productRepository.deleteById(id);
+    }
+
+    private Category findCategory(Long categoryId) {
+        return categoryService.findCategory(categoryId);
     }
 
     private Product findProduct(Long id) {

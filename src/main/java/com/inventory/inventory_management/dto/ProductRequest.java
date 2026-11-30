@@ -11,6 +11,7 @@ public record ProductRequest(
         @NotBlank String name,
         @NotBlank String sku,
         @NotNull @DecimalMin("0.00") BigDecimal price,
-        @NotNull @PositiveOrZero Integer quantity
+        @NotNull @PositiveOrZero Integer quantity,
+        @NotNull Long categoryId
 ) {
 }

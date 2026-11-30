@@ -1,8 +1,10 @@
 
 package com.inventory.inventory_management.controller;
 
-import com.inventory.inventory_management.entity.Category;
+import com.inventory.inventory_management.dto.CategoryRequest;
+import com.inventory.inventory_management.dto.CategoryResponse;
 import com.inventory.inventory_management.service.CategoryService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,10 +23,10 @@ public class CategoryController {
 
     // Create a category
     @PostMapping
-    public ResponseEntity<Category> addCategory(
-            @RequestBody Category category) {
+    public ResponseEntity<CategoryResponse> addCategory(
+            @Valid @RequestBody CategoryRequest request) {
 
-        Category savedCategory = categoryService.addCategory(category);
+        CategoryResponse savedCategory = categoryService.addCategory(request);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -33,13 +35,13 @@ public class CategoryController {
 
     // Get all categories
     @GetMapping
-    public ResponseEntity<List<Category>> getAllCategories() {
+    public ResponseEntity<List<CategoryResponse>> getAllCategories() {
         return ResponseEntity.ok(categoryService.getAllCategories());
     }
 
     // Get category by ID
     @GetMapping("/{id}")
-    public ResponseEntity<Category> getCategoryById(
+    public ResponseEntity<CategoryResponse> getCategoryById(
             @PathVariable Long id) {
 
         return ResponseEntity.ok(categoryService.getCategoryById(id));
