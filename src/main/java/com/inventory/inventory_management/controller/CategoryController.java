@@ -20,7 +20,7 @@ public class CategoryController {
     public CategoryController(CategoryService categoryService) {
         this.categoryService = categoryService;
     }
-
+    
     // Create a category
     @PostMapping
     public ResponseEntity<CategoryResponse> addCategory(
@@ -45,6 +45,15 @@ public class CategoryController {
             @PathVariable Long id) {
 
         return ResponseEntity.ok(categoryService.getCategoryById(id));
+    }
+
+    // Update category
+    @PutMapping("/{id}")
+    public ResponseEntity<CategoryResponse> updateCategory(
+            @PathVariable Long id,
+            @Valid @RequestBody CategoryRequest request) {
+
+        return ResponseEntity.ok(categoryService.updateCategory(id, request));
     }
 
     // Delete category

@@ -55,6 +55,23 @@ public class CategoryService {
                 .orElseThrow(() -> new CategoryNotFoundException(id));
     }
 
+    public CategoryResponse updateCategory(Long id, CategoryRequest request) {
+
+        Category existingCategory = findCategory(id);
+
+        // Check whether the new name belongs to another category
+        if (!existingCategory.getName().equals(request.name())
+                && categoryRepository.existsByName(request.name())) {
+
+            throw new DuplicateCategoryException(request.name());
+        }
+
+        existingCategory.setName(request.name());
+        existingCategory.setDescription(request.description());
+
+        return CategoryResponse.from(categoryRepository.save(existingCategory));
+    }
+
     public void deleteCategory(Long id) {
 
         Category category = findCategory(id);
