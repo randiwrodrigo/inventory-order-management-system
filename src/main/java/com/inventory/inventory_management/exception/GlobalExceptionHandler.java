@@ -72,6 +72,15 @@ public class GlobalExceptionHandler {
                 .body(response);
     }
 
+    @ExceptionHandler(InvalidSortFieldException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidSortField(
+            InvalidSortFieldException ex) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(Map.of("message", ex.getMessage()));
+    }
+
     @ExceptionHandler(CategoryInUseException.class)
     public ResponseEntity<Map<String, String>> handleCategoryInUse(
             CategoryInUseException ex) {

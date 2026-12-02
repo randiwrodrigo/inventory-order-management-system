@@ -1,20 +1,26 @@
 package com.inventory.inventory_management.service;
 
+import com.inventory.inventory_management.dto.PageResponse;
 import com.inventory.inventory_management.dto.ProductRequest;
 import com.inventory.inventory_management.dto.ProductResponse;
 import com.inventory.inventory_management.entity.Product;
 import com.inventory.inventory_management.exception.DuplicateSkuException;
+import com.inventory.inventory_management.exception.InvalidSortFieldException;
 import com.inventory.inventory_management.exception.ProductNotFoundException;
 import com.inventory.inventory_management.repository.ProductRepository;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import com.inventory.inventory_management.service.CategoryService;
 import com.inventory.inventory_management.entity.Category;
 
-import java.util.List;
+import java.util.Set;
 
 
 @Service
 public class ProductService {
+
+    private static final Set<String> SORTABLE_FIELDS =
+            Set.of("id", "name", "sku", "price", "quantity");
 
     private final ProductRepository productRepository;
     private final CategoryService categoryService;
@@ -47,7 +53,14 @@ public class ProductService {
     }
 
 
-    public List<ProductResponse> getProducts(Long categoryId, String name) {
+    public PageResponse<ProductResponse> getProducts(Long categoryId, String name, Pageable pageable) {
+
+        // Reject unknown sort fields before they reach the query
+        pageable.getSort().forEach(order -> {
+            if (!SORTABLE_FIELDS.contains(order.getProperty())) {
+                throw new InvalidSortFieldException(order.getProperty());
+            }
+        });
 
         // Report an unknown category instead of returning an empty list
         if (categoryId != null) {
@@ -56,10 +69,10 @@ public class ProductService {
 
         String nameFilter = name == null ? "" : name.trim();
 
-        return productRepository.search(categoryId, nameFilter)
-                .stream()
-                .map(ProductResponse::from)
-                .toList();
+        return PageResponse.from(
+                productRepository.search(categoryId, nameFilter, pageable)
+                        .map(ProductResponse::from)
+        );
     }
 
     public ProductResponse getProductById(Long id) {

@@ -1,14 +1,15 @@
 package com.inventory.inventory_management.controller;
 
+import com.inventory.inventory_management.dto.PageResponse;
 import com.inventory.inventory_management.dto.ProductRequest;
 import com.inventory.inventory_management.dto.ProductResponse;
 import com.inventory.inventory_management.service.ProductService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("${api.prefix}/products")
@@ -28,11 +29,12 @@ public class ProductController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ProductResponse>> getProducts(
+    public ResponseEntity<PageResponse<ProductResponse>> getProducts(
             @RequestParam(required = false) Long categoryId,
-            @RequestParam(required = false) String name) {
+            @RequestParam(required = false) String name,
+            @PageableDefault(size = 10, sort = "id") Pageable pageable) {
 
-        return ResponseEntity.ok(productService.getProducts(categoryId, name));
+        return ResponseEntity.ok(productService.getProducts(categoryId, name, pageable));
     }
 
     @GetMapping("/{id}")
