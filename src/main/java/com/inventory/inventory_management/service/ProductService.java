@@ -47,8 +47,16 @@ public class ProductService {
     }
 
 
-    public List<ProductResponse> getAllProducts() {
-        return productRepository.findAll()
+    public List<ProductResponse> getProducts(Long categoryId, String name) {
+
+        // Report an unknown category instead of returning an empty list
+        if (categoryId != null) {
+            findCategory(categoryId);
+        }
+
+        String nameFilter = name == null ? "" : name.trim();
+
+        return productRepository.search(categoryId, nameFilter)
                 .stream()
                 .map(ProductResponse::from)
                 .toList();
