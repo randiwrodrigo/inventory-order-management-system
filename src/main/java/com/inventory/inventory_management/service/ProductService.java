@@ -5,11 +5,13 @@ import com.inventory.inventory_management.dto.ProductRequest;
 import com.inventory.inventory_management.dto.ProductResponse;
 import com.inventory.inventory_management.entity.Product;
 import com.inventory.inventory_management.exception.DuplicateSkuException;
+import com.inventory.inventory_management.exception.InsufficientStockException;
 import com.inventory.inventory_management.exception.InvalidSortFieldException;
 import com.inventory.inventory_management.exception.ProductNotFoundException;
 import com.inventory.inventory_management.repository.ProductRepository;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.inventory.inventory_management.service.CategoryService;
 import com.inventory.inventory_management.entity.Category;
 
@@ -102,6 +104,18 @@ public class ProductService {
         return ProductResponse.from(productRepository.save(existingProduct));
     }
 
+
+    @Transactional
+    public ProductResponse adjustStock(Long id, int adjustment) {
+
+        if (productRepository.adjustStock(id, adjustment) == 0) {
+            // Nothing was updated: either the product is missing or stock would go below zero
+            findProduct(id);
+            throw new InsufficientStockException(id);
+        }
+
+        return ProductResponse.from(findProduct(id));
+    }
 
     public void deleteProduct(Long id) {
 

@@ -3,6 +3,7 @@ package com.inventory.inventory_management.controller;
 import com.inventory.inventory_management.dto.PageResponse;
 import com.inventory.inventory_management.dto.ProductRequest;
 import com.inventory.inventory_management.dto.ProductResponse;
+import com.inventory.inventory_management.dto.StockAdjustmentRequest;
 import com.inventory.inventory_management.service.ProductService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
@@ -48,6 +49,14 @@ public class ProductController {
             @Valid @RequestBody ProductRequest request) {
 
         return ResponseEntity.ok(productService.updateProduct(id, request));
+    }
+
+    @PatchMapping("/{id}/stock")
+    public ResponseEntity<ProductResponse> adjustStock(
+            @PathVariable Long id,
+            @Valid @RequestBody StockAdjustmentRequest request) {
+
+        return ResponseEntity.ok(productService.adjustStock(id, request.adjustment()));
     }
 
     @DeleteMapping("/{id}")
