@@ -23,6 +23,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             """)
     int adjustStock(@Param("id") Long id, @Param("adjustment") int adjustment);
 
+    Page<Product> findByQuantityLessThanEqual(int threshold, Pageable pageable);
+
     // A null categoryId matches every category; an empty name matches every product
     @Query("""
             select p from Product p

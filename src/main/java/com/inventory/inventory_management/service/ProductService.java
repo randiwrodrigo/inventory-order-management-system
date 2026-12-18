@@ -57,12 +57,7 @@ public class ProductService {
 
     public PageResponse<ProductResponse> getProducts(Long categoryId, String name, Pageable pageable) {
 
-        // Reject unknown sort fields before they reach the query
-        pageable.getSort().forEach(order -> {
-            if (!SORTABLE_FIELDS.contains(order.getProperty())) {
-                throw new InvalidSortFieldException(order.getProperty());
-            }
-        });
+        validateSort(pageable);
 
         // Report an unknown category instead of returning an empty list
         if (categoryId != null) {
@@ -73,6 +68,17 @@ public class ProductService {
 
         return PageResponse.from(
                 productRepository.search(categoryId, nameFilter, pageable)
+                        .map(ProductResponse::from)
+        );
+    }
+
+    // Products whose stock is at or below the threshold, lowest stock first by default
+    public PageResponse<ProductResponse> getLowStockProducts(int threshold, Pageable pageable) {
+
+        validateSort(pageable);
+
+        return PageResponse.from(
+                productRepository.findByQuantityLessThanEqual(threshold, pageable)
                         .map(ProductResponse::from)
         );
     }
@@ -124,6 +130,15 @@ public class ProductService {
         }
 
         productRepository.deleteById(id);
+    }
+
+    // Reject unknown sort fields before they reach the query
+    private void validateSort(Pageable pageable) {
+        pageable.getSort().forEach(order -> {
+            if (!SORTABLE_FIELDS.contains(order.getProperty())) {
+                throw new InvalidSortFieldException(order.getProperty());
+            }
+        });
     }
 
     private Category findCategory(Long categoryId) {

@@ -6,12 +6,15 @@ import com.inventory.inventory_management.dto.ProductResponse;
 import com.inventory.inventory_management.dto.StockAdjustmentRequest;
 import com.inventory.inventory_management.service.ProductService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+@Validated
 @RestController
 @RequestMapping("${api.prefix}/products")
 public class ProductController {
@@ -36,6 +39,14 @@ public class ProductController {
             @PageableDefault(size = 10, sort = "id") Pageable pageable) {
 
         return ResponseEntity.ok(productService.getProducts(categoryId, name, pageable));
+    }
+
+    @GetMapping("/low-stock")
+    public ResponseEntity<PageResponse<ProductResponse>> getLowStockProducts(
+            @RequestParam(defaultValue = "10") @Min(0) int threshold,
+            @PageableDefault(size = 10, sort = "quantity") Pageable pageable) {
+
+        return ResponseEntity.ok(productService.getLowStockProducts(threshold, pageable));
     }
 
     @GetMapping("/{id}")

@@ -1,6 +1,7 @@
 
 package com.inventory.inventory_management.exception;
 
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -70,6 +71,26 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .badRequest()
                 .body(response);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleConstraintViolation(
+            ConstraintViolationException ex) {
+
+        Map<String, String> errors = new LinkedHashMap<>();
+
+        ex.getConstraintViolations().forEach(violation -> {
+            // Property path looks like "getLowStockProducts.threshold"; keep the parameter name
+            String path = violation.getPropertyPath().toString();
+            errors.put(path.substring(path.lastIndexOf('.') + 1), violation.getMessage());
+        });
+
+        return ResponseEntity
+                .badRequest()
+                .body(Map.of(
+                        "message", "Validation failed",
+                        "errors", errors
+                ));
     }
 
     @ExceptionHandler(InvalidSortFieldException.class)
