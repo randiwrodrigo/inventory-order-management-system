@@ -4,10 +4,12 @@ import com.inventory.inventory_management.dto.CustomerRequest;
 import com.inventory.inventory_management.dto.CustomerResponse;
 import com.inventory.inventory_management.dto.PageResponse;
 import com.inventory.inventory_management.entity.Customer;
+import com.inventory.inventory_management.exception.CustomerInUseException;
 import com.inventory.inventory_management.exception.CustomerNotFoundException;
 import com.inventory.inventory_management.exception.DuplicateEmailException;
 import com.inventory.inventory_management.exception.InvalidSortFieldException;
 import com.inventory.inventory_management.repository.CustomerRepository;
+import com.inventory.inventory_management.repository.OrderRepository;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -19,9 +21,12 @@ public class CustomerService {
     private static final Set<String> SORTABLE_FIELDS = Set.of("id", "name", "email");
 
     private final CustomerRepository customerRepository;
+    private final OrderRepository orderRepository;
 
-    public CustomerService(CustomerRepository customerRepository) {
+    public CustomerService(CustomerRepository customerRepository,
+                           OrderRepository orderRepository) {
         this.customerRepository = customerRepository;
+        this.orderRepository = orderRepository;
     }
 
     public CustomerResponse addCustomer(CustomerRequest request) {
@@ -87,6 +92,10 @@ public class CustomerService {
 
         if (!customerRepository.existsById(id)) {
             throw new CustomerNotFoundException(id);
+        }
+
+        if (orderRepository.existsByCustomer_Id(id)) {
+            throw new CustomerInUseException(id);
         }
 
         customerRepository.deleteById(id);

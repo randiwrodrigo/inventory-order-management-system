@@ -7,7 +7,9 @@ import com.inventory.inventory_management.entity.Product;
 import com.inventory.inventory_management.exception.DuplicateSkuException;
 import com.inventory.inventory_management.exception.InsufficientStockException;
 import com.inventory.inventory_management.exception.InvalidSortFieldException;
+import com.inventory.inventory_management.exception.ProductInUseException;
 import com.inventory.inventory_management.exception.ProductNotFoundException;
+import com.inventory.inventory_management.repository.OrderItemRepository;
 import com.inventory.inventory_management.repository.ProductRepository;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -26,13 +28,16 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryService categoryService;
+    private final OrderItemRepository orderItemRepository;
 
     public ProductService(
             ProductRepository productRepository,
-            CategoryService categoryService) {
+            CategoryService categoryService,
+            OrderItemRepository orderItemRepository) {
 
         this.productRepository = productRepository;
         this.categoryService = categoryService;
+        this.orderItemRepository = orderItemRepository;
     }
 
 
@@ -127,6 +132,10 @@ public class ProductService {
 
         if (!productRepository.existsById(id)) {
             throw new ProductNotFoundException(id);
+        }
+
+        if (orderItemRepository.existsByProduct_Id(id)) {
+            throw new ProductInUseException(id);
         }
 
         productRepository.deleteById(id);
