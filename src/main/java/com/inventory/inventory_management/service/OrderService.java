@@ -1,19 +1,88 @@
 package com.inventory.inventory_management.service;
 
+import com.inventory.inventory_management.dto.OrderItemRequest;
+import com.inventory.inventory_management.dto.OrderRequest;
 import com.inventory.inventory_management.dto.OrderResponse;
+import com.inventory.inventory_management.entity.Customer;
 import com.inventory.inventory_management.entity.Order;
+import com.inventory.inventory_management.entity.OrderItem;
+import com.inventory.inventory_management.entity.Product;
+import com.inventory.inventory_management.exception.DuplicateOrderItemException;
+import com.inventory.inventory_management.exception.InsufficientStockException;
 import com.inventory.inventory_management.exception.OrderNotFoundException;
+import com.inventory.inventory_management.exception.ProductNotFoundException;
 import com.inventory.inventory_management.repository.OrderRepository;
+import com.inventory.inventory_management.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Service
 public class OrderService {
 
     private final OrderRepository orderRepository;
+    private final ProductRepository productRepository;
+    private final CustomerService customerService;
 
-    public OrderService(OrderRepository orderRepository) {
+    public OrderService(OrderRepository orderRepository,
+                        ProductRepository productRepository,
+                        CustomerService customerService) {
         this.orderRepository = orderRepository;
+        this.productRepository = productRepository;
+        this.customerService = customerService;
+    }
+
+    // Everything runs in one transaction: if any item is short on stock,
+    // the exception rolls back the stock already taken for earlier items.
+    @Transactional
+    public OrderResponse placeOrder(OrderRequest request) {
+
+        Customer customer = customerService.findCustomer(request.customerId());
+
+        Set<Long> productIds = new HashSet<>();
+        for (OrderItemRequest item : request.items()) {
+            if (!productIds.add(item.productId())) {
+                throw new DuplicateOrderItemException(item.productId());
+            }
+        }
+
+        // Take stock in product id order so concurrent orders cannot deadlock each other
+        List<OrderItemRequest> sortedItems = request.items().stream()
+                .sorted(Comparator.comparing(OrderItemRequest::productId))
+                .toList();
+
+        Order order = new Order();
+        order.setCustomer(customer);
+
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (OrderItemRequest item : sortedItems) {
+
+            Product product = productRepository.findById(item.productId())
+                    .orElseThrow(() -> new ProductNotFoundException(item.productId()));
+
+            // Atomic stock reduction: updates nothing if stock would go below zero
+            if (productRepository.adjustStock(product.getId(), -item.quantity()) == 0) {
+                throw new InsufficientStockException(product.getId());
+            }
+
+            OrderItem orderItem = new OrderItem();
+            orderItem.setProduct(product);
+            orderItem.setQuantity(item.quantity());
+            orderItem.setUnitPrice(product.getPrice());
+            order.addItem(orderItem);
+
+            total = total.add(product.getPrice().multiply(BigDecimal.valueOf(item.quantity())));
+        }
+
+        order.setTotalAmount(total);
+
+        return OrderResponse.from(orderRepository.save(order));
     }
 
     @Transactional(readOnly = true)

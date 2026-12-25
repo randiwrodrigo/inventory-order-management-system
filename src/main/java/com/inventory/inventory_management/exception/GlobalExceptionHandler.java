@@ -82,6 +82,15 @@ public class GlobalExceptionHandler {
                 .body(Map.of("message", ex.getMessage()));
     }
 
+    @ExceptionHandler(DuplicateOrderItemException.class)
+    public ResponseEntity<Map<String, String>> handleDuplicateOrderItem(
+            DuplicateOrderItemException ex) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(Map.of("message", ex.getMessage()));
+    }
+
     @ExceptionHandler(ProductInUseException.class)
     public ResponseEntity<Map<String, String>> handleProductInUse(
             ProductInUseException ex) {
