@@ -1,7 +1,10 @@
 package com.inventory.inventory_management.controller;
 
+import com.inventory.inventory_management.dto.OrderRequest;
 import com.inventory.inventory_management.dto.OrderResponse;
 import com.inventory.inventory_management.service.OrderService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,6 +16,14 @@ public class OrderController {
 
     public OrderController(OrderService orderService) {
         this.orderService = orderService;
+    }
+
+    @PostMapping
+    public ResponseEntity<OrderResponse> placeOrder(@Valid @RequestBody OrderRequest request) {
+
+        OrderResponse order = orderService.placeOrder(request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(order);
     }
 
     @GetMapping("/{id}")
