@@ -82,6 +82,15 @@ public class GlobalExceptionHandler {
                 .body(Map.of("message", ex.getMessage()));
     }
 
+    @ExceptionHandler(InvalidOrderStatusException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidOrderStatus(
+            InvalidOrderStatusException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(Map.of("message", ex.getMessage()));
+    }
+
     @ExceptionHandler(DuplicateOrderItemException.class)
     public ResponseEntity<Map<String, String>> handleDuplicateOrderItem(
             DuplicateOrderItemException ex) {
