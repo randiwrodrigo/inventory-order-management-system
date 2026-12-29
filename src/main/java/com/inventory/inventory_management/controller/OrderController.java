@@ -2,6 +2,7 @@ package com.inventory.inventory_management.controller;
 
 import com.inventory.inventory_management.dto.OrderRequest;
 import com.inventory.inventory_management.dto.OrderResponse;
+import com.inventory.inventory_management.dto.OrderStatusRequest;
 import com.inventory.inventory_management.service.OrderService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,14 @@ public class OrderController {
         OrderResponse order = orderService.placeOrder(request);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(order);
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<OrderResponse> updateStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody OrderStatusRequest request) {
+
+        return ResponseEntity.ok(orderService.updateStatus(id, request.status()));
     }
 
     @GetMapping("/{id}")
