@@ -6,9 +6,11 @@ import com.inventory.inventory_management.dto.OrderResponse;
 import com.inventory.inventory_management.entity.Customer;
 import com.inventory.inventory_management.entity.Order;
 import com.inventory.inventory_management.entity.OrderItem;
+import com.inventory.inventory_management.entity.OrderStatus;
 import com.inventory.inventory_management.entity.Product;
 import com.inventory.inventory_management.exception.DuplicateOrderItemException;
 import com.inventory.inventory_management.exception.InsufficientStockException;
+import com.inventory.inventory_management.exception.InvalidOrderStatusException;
 import com.inventory.inventory_management.exception.OrderNotFoundException;
 import com.inventory.inventory_management.exception.ProductNotFoundException;
 import com.inventory.inventory_management.repository.OrderRepository;
@@ -83,6 +85,36 @@ public class OrderService {
         order.setTotalAmount(total);
 
         return OrderResponse.from(orderRepository.save(order));
+    }
+
+    @Transactional
+    public OrderResponse updateStatus(Long id, OrderStatus newStatus) {
+
+        Order order = orderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new OrderNotFoundException(id));
+
+        OrderStatus currentStatus = order.getStatus();
+
+        if (!currentStatus.canChangeTo(newStatus)) {
+            throw new InvalidOrderStatusException(currentStatus, newStatus);
+        }
+
+        if (newStatus == OrderStatus.CANCELLED) {
+
+            // Read the items first: adjustStock clears the persistence context
+            List<OrderItem> items = List.copyOf(order.getItems());
+
+            for (OrderItem item : items) {
+                productRepository.adjustStock(item.getProduct().getId(), item.getQuantity());
+            }
+
+            // The order is detached after the stock updates, so load it again before changing it
+            order = findOrder(id);
+        }
+
+        order.setStatus(newStatus);
+
+        return OrderResponse.from(order);
     }
 
     @Transactional(readOnly = true)
