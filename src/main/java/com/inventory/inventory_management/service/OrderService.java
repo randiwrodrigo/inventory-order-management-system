@@ -3,6 +3,7 @@ package com.inventory.inventory_management.service;
 import com.inventory.inventory_management.dto.OrderItemRequest;
 import com.inventory.inventory_management.dto.OrderRequest;
 import com.inventory.inventory_management.dto.OrderResponse;
+import com.inventory.inventory_management.dto.PageResponse;
 import com.inventory.inventory_management.entity.Customer;
 import com.inventory.inventory_management.entity.Order;
 import com.inventory.inventory_management.entity.OrderItem;
@@ -11,10 +12,12 @@ import com.inventory.inventory_management.entity.Product;
 import com.inventory.inventory_management.exception.DuplicateOrderItemException;
 import com.inventory.inventory_management.exception.InsufficientStockException;
 import com.inventory.inventory_management.exception.InvalidOrderStatusException;
+import com.inventory.inventory_management.exception.InvalidSortFieldException;
 import com.inventory.inventory_management.exception.OrderNotFoundException;
 import com.inventory.inventory_management.exception.ProductNotFoundException;
 import com.inventory.inventory_management.repository.OrderRepository;
 import com.inventory.inventory_management.repository.ProductRepository;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +29,9 @@ import java.util.Set;
 
 @Service
 public class OrderService {
+
+    private static final Set<String> SORTABLE_FIELDS =
+            Set.of("id", "createdAt", "totalAmount", "status");
 
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
@@ -115,6 +121,27 @@ public class OrderService {
         order.setStatus(newStatus);
 
         return OrderResponse.from(order);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<OrderResponse> getOrders(Long customerId, OrderStatus status, Pageable pageable) {
+
+        // Reject unknown sort fields before they reach the query
+        pageable.getSort().forEach(order -> {
+            if (!SORTABLE_FIELDS.contains(order.getProperty())) {
+                throw new InvalidSortFieldException(order.getProperty());
+            }
+        });
+
+        // Report an unknown customer instead of returning an empty list
+        if (customerId != null) {
+            customerService.findCustomer(customerId);
+        }
+
+        return PageResponse.from(
+                orderRepository.search(customerId, status, pageable)
+                        .map(OrderResponse::from)
+        );
     }
 
     @Transactional(readOnly = true)
