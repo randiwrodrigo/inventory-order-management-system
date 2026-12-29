@@ -3,8 +3,13 @@ package com.inventory.inventory_management.controller;
 import com.inventory.inventory_management.dto.OrderRequest;
 import com.inventory.inventory_management.dto.OrderResponse;
 import com.inventory.inventory_management.dto.OrderStatusRequest;
+import com.inventory.inventory_management.dto.PageResponse;
+import com.inventory.inventory_management.entity.OrderStatus;
 import com.inventory.inventory_management.service.OrderService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,6 +38,15 @@ public class OrderController {
             @Valid @RequestBody OrderStatusRequest request) {
 
         return ResponseEntity.ok(orderService.updateStatus(id, request.status()));
+    }
+
+    @GetMapping
+    public ResponseEntity<PageResponse<OrderResponse>> getOrders(
+            @RequestParam(required = false) Long customerId,
+            @RequestParam(required = false) OrderStatus status,
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+
+        return ResponseEntity.ok(orderService.getOrders(customerId, status, pageable));
     }
 
     @GetMapping("/{id}")
